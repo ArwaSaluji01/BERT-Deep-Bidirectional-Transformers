@@ -1,134 +1,187 @@
 # Mini-BERT: BERT Pretraining from Scratch
 
-An educational implementation of the BERT pretraining architecture using PyTorch. This project implements the core components of BERT, including Transformer encoder layers, Masked Language Modeling (MLM), and Next Sentence Prediction (NSP), without relying on a pre-trained BERT model.
+A compact, educational implementation of the BERT pretraining pipeline using PyTorch. This project builds a BERT-style encoder from scratch and explores its two original pretraining objectives: **Masked Language Modeling (MLM)** and **Next Sentence Prediction (NSP)**.
 
-The objective of this project is to understand the architecture, training objectives, and implementation details behind BERT through a compact, independently implemented model.
+The project goes beyond implementing the architecture: it evaluates NSP, fine-tunes the pretrained model on SST-2 sentiment classification, and compares it with a no-pretraining baseline.
 
----
+> **Scope:** This is a small-scale learning and experimentation project, not a reproduction of the original BERT paper or a production-ready language model.
 
-## Project Overview
+## Highlights
 
-BERT (Bidirectional Encoder Representations from Transformers) is a Transformer-based language representation model introduced by Google Research.
+- Custom WordPiece tokenizer
+- Token, positional, and segment embeddings
+- Transformer encoder with multi-head self-attention
+- Dynamic masking for MLM
+- Positive and negative sentence-pair construction for NSP
+- Joint MLM + NSP pretraining
+- NSP validation evaluation and confusion matrix
+- SST-2 downstream fine-tuning
+- Pretrained vs. no-pretraining comparison
+- NSP-off ablation experiment
 
-This project implements a smaller version of the BERT pretraining pipeline to study:
+## Architecture and Implementation
 
-- Tokenization using a custom WordPiece tokenizer.
-- Token, positional, and segment embeddings.
-- Multi-head self-attention.
-- Transformer encoder blocks.
-- Masked Language Modeling.
-- Next Sentence Prediction.
-- Dynamic masking during training.
-- Model training and validation.
-- Qualitative evaluation of masked token predictions.
+The model implements the central components of a BERT-style encoder:
 
-The implementation is designed for educational and research-oriented exploration rather than production-scale language modeling.
-
----
-
-## Original Paper
-
-**BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding**
-
-Authors: Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova
-
-Paper:
-https://arxiv.org/abs/1810.04805
-
-The implementation is inspired by the architecture and pretraining objectives described in the original BERT paper.
-
----
-
-## Dataset
-
-The project uses the **WikiText-103 dataset**, accessed through the Hugging Face Datasets library.
-
-Dataset source:
-https://huggingface.co/datasets/Salesforce/wikitext
-
-The dataset contains Wikipedia-derived text and is used to construct sentence pairs for BERT-style pretraining.
-
----
-
-### Dataset Processing
-
-The preprocessing pipeline includes:
-
-1. Loading the WikiText-103 raw dataset.
-2. Selecting a manageable subset of the dataset for experimentation.
-3. Splitting the text into documents and sentences.
-4. Training a custom WordPiece tokenizer.
-5. Generating positive and negative sentence pairs for NSP.
-6. Adding special tokens such as `[CLS]` and `[SEP]`.
-7. Applying dynamic masking for the MLM objective.
-8. Padding or truncating sequences to a maximum length of 128 tokens.
-
-The implementation uses a vocabulary size of approximately 8,000 tokens.
-
-> Note: The dataset subset and model size are considerably smaller than those used in the original BERT paper.
-
----
-
-## Model Configuration
-
-The project uses a compact BERT-style architecture.
-
-| Configuration | Value |
-|---|---:|
-| Hidden size | 256 |
-| Number of Transformer layers | 4 |
-| Number of attention heads | 4 |
-| Intermediate feed-forward size | 1,024 |
-| Maximum sequence length | 128 |
-| Vocabulary size | Approximately 8,000 |
-| Dropout | 0.1 |
-| Batch size | 16 |
-| Learning rate | 1e-4 |
-| Weight decay | 0.01 |
-| Optimizer | AdamW |
-| Training epochs | 6 |
-
-The model includes:
-
-- Token embeddings
-- Positional embeddings
-- Segment embeddings
+- Token, positional, and segment embeddings
 - Multi-head self-attention
-- Feed-forward networks
-- Layer normalization
-- Residual connections
+- Feed-forward sublayers
+- Residual connections and layer normalization
 - GELU activation
 - MLM prediction head
 - NSP classification head
 
----
+### Model Configuration
+
+| Configuration | Value |
+|---|---:|
+| Hidden size | 256 |
+| Transformer layers | 4 |
+| Attention heads | 4 |
+| Intermediate size | 1,024 |
+| Vocabulary size | 8,000 |
+| Maximum sequence length | 128 |
+| Pretraining epochs | 10 |
+| Pretraining batch size | 16 |
+
+The model is intentionally smaller than BERT Base to make the implementation and experiments more manageable.
+
+## Dataset and Preprocessing
+
+### Pretraining
+
+The pretraining pipeline uses a subset of **WikiText-103**. The data is processed into documents and sentence pairs, then used to train a custom WordPiece tokenizer and construct model inputs.
+
+Dataset: [WikiText-103 on Hugging Face](https://huggingface.co/datasets/Salesforce/wikitext)
+
+The pipeline includes:
+
+1. Loading a manageable subset of WikiText-103.
+2. Splitting text into documents and sentences.
+3. Training a custom WordPiece tokenizer.
+4. Constructing positive and negative sentence pairs for NSP.
+5. Adding `[CLS]` and `[SEP]` special tokens.
+6. Applying dynamic masking for MLM.
+7. Padding or truncating sequences to 128 tokens.
+
+### Downstream Evaluation
+
+The pretrained model is fine-tuned on the **SST-2 sentiment classification task**. A no-pretraining baseline is trained for comparison under the same reported three-epoch fine-tuning schedule.
 
 ## Pretraining Objectives
 
-### 1. Masked Language Modeling
+### 1. Masked Language Modeling (MLM)
 
-A proportion of input tokens is masked, and the model is trained to predict the original tokens.
+Selected input tokens are used as prediction targets. The model learns to recover the original token from its bidirectional context.
 
-The masking strategy follows the BERT-style approach:
+The BERT-style masking policy is:
 
 - 80% of selected tokens are replaced with `[MASK]`.
 - 10% are replaced with a random token.
-- 10% remain unchanged.
+- 10% are left unchanged.
 
-Special tokens are excluded from the masking process.
+Special tokens are excluded from masking.
 
-### 2. Next Sentence Prediction
+### 2. Next Sentence Prediction (NSP)
 
-The model receives two sentences and predicts whether the second sentence logically follows the first sentence.
+The model receives a pair of sentences and predicts whether the second sentence follows the first in the source text.
 
-- Positive example: The second sentence follows the first sentence in the original text.
-- Negative example: The second sentence is sampled from another location.
+- **Positive pair:** The second sentence follows the first.
+- **Negative pair:** The second sentence is sampled from another location.
 
-The NSP objective is implemented as a binary classification task.
+NSP is trained as a binary classification objective alongside MLM.
 
----
+## Results
 
-## Setup Instructions
+### Pretraining
+
+![Mini-BERT pretraining loss curves](assets/training_curves.webp)
+
+*Training and validation loss curves for combined pretraining, MLM, and NSP.*
+
+| Metric | Result |
+|---|---:|
+| Validation loss | 5.3378 |
+| MLM validation loss | 4.9307 |
+| NSP validation loss | 0.4072 |
+| NSP validation accuracy | 81.39% |
+
+The loss curves show a consistent decline over the ten pretraining epochs.
+
+The validation NSP set contains 11,426 examples, with a nearly balanced label distribution:
+
+| NSP Label | Count |
+|---|---:|
+| Negative | 5,719 |
+| Positive | 5,707 |
+
+The random-chance reference is 50.00%, and the majority-class baseline is 50.05%. The model's 81.39% validation accuracy is above both references.
+
+### NSP Confusion Matrix
+
+![NSP validation confusion matrix](assets/nsp_confusion_matrix.webp)
+
+*Row-normalized NSP validation confusion matrix. Rows are actual labels; columns are predicted labels.*
+
+| Actual Label | Predicted Not Next | Predicted Next |
+|---|---:|---:|
+| Not Next | 4,570 | 1,149 |
+| Next | 977 | 4,730 |
+
+### Downstream Task: SST-2 Sentiment Classification
+
+The pretrained Mini-BERT model and a model trained without the pretraining stage were fine-tuned for three epochs.
+
+![SST-2 validation accuracy comparison](assets/sst2_accuracy_comparison.webp)
+
+*Validation accuracy after three fine-tuning epochs.*
+
+| Model | SST-2 Validation Accuracy |
+|---|---:|
+| Pretrained Mini-BERT | 70.64% |
+| No-pretraining baseline | 68.46% |
+| Absolute difference | **+2.18 percentage points** |
+
+The pretrained model achieved a higher validation accuracy in this experiment. This is a small-scale comparison and should not be interpreted as a general performance claim about BERT pretraining.
+
+### NSP-Off Ablation
+
+The NSP objective was removed in a separate pretraining comparison, and the final validation MLM losses were compared.
+
+![NSP ablation comparison](assets/nsp_ablation_comparison.webp)
+
+*Final validation MLM loss in the NSP-on and NSP-off runs.*
+
+| Setup | Final Validation MLM Loss |
+|---|---:|
+| NSP included | 4.9307 |
+| NSP removed | 4.5148 |
+| NSP-off minus NSP-on | -0.4159 |
+
+The NSP-off run recorded a lower MLM validation loss. This is an observation from the ablation performed here; it does not establish that NSP is harmful in general. Differences in training dynamics and experimental controls should be considered when interpreting the result.
+
+## What This Project Demonstrates
+
+- Building Transformer encoder components in PyTorch.
+- Implementing a WordPiece tokenization and preprocessing pipeline.
+- Training with two language-model pretraining objectives.
+- Tracking and interpreting training and validation losses.
+- Evaluating a binary sentence-pair objective with baselines and a confusion matrix.
+- Fine-tuning a pretrained encoder on a downstream classification task.
+- Comparing pretrained and no-pretraining setups.
+- Using an ablation to investigate the behavior of a training objective.
+
+## Limitations and Interpretation
+
+- The model is much smaller than BERT Base.
+- Pretraining uses a limited subset of WikiText-103.
+- The vocabulary and maximum sequence length are reduced.
+- Training duration and compute are limited.
+- SST-2 results are from a small three-epoch experiment; no claim is made that this is a benchmark-level result.
+- The NSP-off MLM loss comparison should be interpreted as an experiment-specific observation.
+- The project is educational and is not intended for production deployment.
+
+## Running the Project
 
 ### 1. Clone the Repository
 
@@ -137,23 +190,19 @@ git clone https://github.com/<your-username>/mini-bert-from-scratch.git
 cd mini-bert-from-scratch
 ```
 
-Replace `<your-username>` with your GitHub username.
-
-### 2. Create a Virtual Environment
+### 2. Create and Activate a Virtual Environment
 
 ```bash
 python -m venv .venv
 ```
 
-Activate the environment.
-
-#### Windows
+Windows:
 
 ```bash
 .venv\Scripts\activate
 ```
 
-#### Linux/macOS
+Linux/macOS:
 
 ```bash
 source .venv/bin/activate
@@ -167,168 +216,37 @@ pip install -r requirements.txt
 
 ### 4. Run the Notebook
 
-Open the notebook using Jupyter:
+Open the notebook in Jupyter or Google Colab and execute the cells in order.
 
 ```bash
 jupyter notebook
 ```
 
-Alternatively, upload the notebook to Google Colab and execute the cells sequentially.
-
-The notebook handles:
-
-- Dataset loading
-- Tokenizer training
-- Dataset preprocessing
-- Model initialization
-- Training
-- Validation
-- Checkpoint saving
-- Qualitative evaluation
-
----
-
-## Results
-
-The model was trained for six epochs using a compact dataset subset and a reduced BERT-style architecture.
-
-### Final Evaluation Results
-
-| Metric | Result |
-|---|---:|
-| Validation loss | 4.9673 |
-| MLM loss | 4.4275 |
-| NSP loss | 0.5398 |
-| NSP accuracy | 73.52% |
-
-### Training Progress
-
-| Epoch | Training Loss | Validation Loss |
-|---:|---:|---:|
-| 1 | 6.1429 | 5.9028 |
-| 2 | 5.9098 | 5.6396 |
-| 3 | 5.6850 | 5.4246 |
-| 4 | 5.4927 | 5.2530 |
-| 5 | 5.3310 | 5.1023 |
-| 6 | 5.1904 | 4.9624 |
-
-The training and validation losses decreased consistently throughout the six training epochs.
-
-The NSP accuracy reached approximately 73.52% on the validation set. This indicates that the model learned patterns useful for distinguishing the constructed positive and negative sentence pairs.
-
----
-
-### Qualitative Evaluation
-
-The model was also evaluated by masking tokens in sample sentences and observing its predictions.
-
-The results showed that the model could produce context-related predictions, although it frequently predicted common tokens and subword units. This behavior is expected given the compact model architecture, limited vocabulary, dataset subset, and short training duration.
-
-## Comparison with the Original BERT Paper
-
-This project is an educational implementation inspired by the original BERT paper and is not an exact reproduction of the reported experiments.
-
-| Component | Original BERT | This Project |
-|---|---|---|
-| Model scale | Large-scale Transformer models | Compact Transformer model |
-| Hidden size | 768 for BERT Base | 256 |
-| Transformer layers | 12 for BERT Base | 4 |
-| Attention heads | 12 for BERT Base | 4 |
-| Training data | Large-scale BookCorpus and Wikipedia data | Subset of WikiText-103 |
-| Vocabulary | Approximately 30,000 WordPiece tokens | Approximately 8,000 tokens |
-| Sequence length | Up to 512 tokens | 128 tokens |
-| Pretraining objectives | MLM and NSP | MLM and NSP |
-| Training scale | Large-scale pretraining | Small-scale educational experiment |
-| Evaluation | GLUE, SQuAD, and other downstream tasks | Validation loss, NSP accuracy, and qualitative MLM predictions |
-
-### Key Differences
-
-1. **Model Capacity:** The implemented model is significantly smaller than BERT Base.
-2. **Training Data:** The project uses a limited subset of WikiText-103 rather than the larger corpus used in the original research.
-3. **Training Duration:** The model is trained for six epochs in a resource-constrained environment.
-4. **Evaluation:** The project focuses on pretraining metrics and qualitative predictions rather than downstream benchmark performance.
-5. **Implementation Scope:** The project prioritizes understanding the architecture and training process over reproducing the original results.
-
-Therefore, the reported results should not be directly compared with the performance numbers from the original BERT paper.
-
----
-
-## What I Learned
-
-This project helped develop a practical understanding of Transformer-based language model pretraining.
-
-### Technical Learnings
-
-- Understanding the components of the Transformer encoder architecture.
-- Implementing multi-head self-attention from scratch.
-- Understanding query, key, and value projections.
-- Implementing residual connections and layer normalization.
-- Understanding the role of positional and segment embeddings.
-- Implementing dynamic token masking for MLM.
-- Creating positive and negative sentence pairs for NSP.
-- Building a custom WordPiece tokenizer.
-- Designing a PyTorch dataset and data-loading pipeline.
-- Implementing a combined MLM and NSP training objective.
-- Monitoring training and validation losses.
-- Evaluating model behavior using qualitative predictions.
-
----
-
-### Research-Oriented Learnings
-
-- Understanding the difference between architectural implementation and experimental reproduction.
-- Observing the impact of model size and dataset scale on language model performance.
-- Interpreting training and validation metrics.
-- Identifying limitations in small-scale pretraining experiments.
-- Understanding the importance of controlled evaluation and downstream task validation.
-- Recognizing the challenges involved in reproducing results from large-scale research papers using limited computational resources.
-
----
-
-## Limitations
-
-The current implementation has several limitations:
-
-- The model is substantially smaller than the original BERT models.
-- Training is performed on a limited dataset subset.
-- The vocabulary size is reduced.
-- The training duration is relatively short.
-- Evaluation is limited to pretraining metrics and qualitative examples.
-- No downstream fine-tuning experiments have been performed.
-- The implementation has not been evaluated on benchmarks such as GLUE or SQuAD.
-- The results are intended for educational analysis rather than production use.
-
----
-
-## Future Improvements
-
-Potential future improvements include:
-
-1. Training on a larger and more diverse corpus.
-2. Increasing the vocabulary size.
-3. Increasing model depth, hidden size, and attention heads.
-4. Implementing a more comprehensive learning-rate schedule.
-5. Training for a longer duration.
-6. Improving dataset construction and document-level train-validation separation.
-7. Adding more systematic MLM evaluation with controlled masking.
-8. Fine-tuning the pretrained model on downstream NLP tasks.
-9. Evaluating sentence representations on classification tasks.
-10. Comparing the implementation with established BERT checkpoints.
-11. Experimenting with different masking strategies.
-12. Investigating the impact of removing or modifying the NSP objective.
-
----
+The notebook contains the data preparation, tokenizer training, model implementation, pretraining, evaluation, fine-tuning, and ablation workflow.
 
 ## Repository Structure
 
 ```text
 mini-bert-from-scratch/
-│
 ├── notebooks/
 │   └── mini_bert_pretraining.ipynb
-│
+├── assets/
+│   ├── training_curves.webp
+│   ├── nsp_confusion_matrix.webp
+│   ├── sst2_accuracy_comparison.webp
+│   └── nsp_ablation_comparison.webp
 ├── README.md
 ├── summary.md
 ├── requirements.txt
 └── .gitignore
 ```
+
+## Research Reference
+
+**BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding**
+
+Jacob Devlin, Ming-Wei Chang, Kenton Lee, Kristina Toutanova
+
+https://arxiv.org/abs/1810.04805
+
+This project follows the central architectural and objective-level ideas of the paper while using a substantially reduced model and dataset scale. It is an independent educational implementation, not an exact reproduction.
