@@ -95,7 +95,7 @@ NSP is trained as a binary classification objective alongside MLM.
 
 ### Pretraining
 
-![Mini-BERT pretraining loss curves](assets/training_curves.webp)
+![Mini-BERT pretraining loss curves](assets/training_curves.png)
 
 *Training and validation loss curves for combined pretraining, MLM, and NSP.*
 
@@ -119,7 +119,7 @@ The random-chance reference is 50.00%, and the majority-class baseline is 50.05%
 
 ### NSP Confusion Matrix
 
-![NSP validation confusion matrix](assets/nsp_confusion_matrix.webp)
+![NSP validation confusion matrix](assets/nsp_confusion_matrix.png)
 
 *Row-normalized NSP validation confusion matrix. Rows are actual labels; columns are predicted labels.*
 
@@ -132,7 +132,7 @@ The random-chance reference is 50.00%, and the majority-class baseline is 50.05%
 
 The pretrained Mini-BERT model and a model trained without the pretraining stage were fine-tuned for three epochs.
 
-![SST-2 validation accuracy comparison](assets/sst2_accuracy_comparison.webp)
+![SST-2 validation accuracy comparison](assets/sst2_accuracy_comparison.png)
 
 *Validation accuracy after three fine-tuning epochs.*
 
@@ -148,7 +148,7 @@ The pretrained model achieved a higher validation accuracy in this experiment. T
 
 The NSP objective was removed in a separate pretraining comparison, and the final validation MLM losses were compared.
 
-![NSP ablation comparison](assets/nsp_ablation_comparison.webp)
+![NSP ablation comparison](assets/nsp_ablation_comparison.png)
 
 *Final validation MLM loss in the NSP-on and NSP-off runs.*
 
@@ -229,14 +229,15 @@ The notebook contains the data preparation, tokenizer training, model implementa
 ```text
 mini-bert-from-scratch/
 ├── notebooks/
-│   └── mini_bert_pretraining.ipynb
+│   └── BERT-Deep Bidirectional Transformers.ipynb
 ├── assets/
-│   ├── training_curves.webp
-│   ├── nsp_confusion_matrix.webp
-│   ├── sst2_accuracy_comparison.webp
-│   └── nsp_ablation_comparison.webp
+│   ├── training_curves.png
+│   ├── nsp_confusion_matrix.png
+│   ├── sst2_accuracy_comparison.png
+│   └── nsp_ablation_comparison.png
+├──notes/
+    ├──summary.md
 ├── README.md
-├── summary.md
 ├── requirements.txt
 └── .gitignore
 ```
