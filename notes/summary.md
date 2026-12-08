@@ -1,79 +1,83 @@
 # Project Summary: Mini-BERT from Scratch
 
-## Overview
+## Objective
 
-This project implements a compact BERT-style language model from scratch using PyTorch. The primary objective was to understand the internal architecture and pretraining process of BERT rather than using an existing pretrained model.
-
-The implementation includes Transformer encoder layers, multi-head self-attention, token and positional embeddings, segment embeddings, Masked Language Modeling, and Next Sentence Prediction.
-
-## Research Foundation
-
-The project is based on the concepts introduced in the original paper:
-
-**BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding**
-
-Paper: https://arxiv.org/abs/1810.04805
-
-The implementation follows the main BERT pretraining objectives while using a smaller model and a limited dataset subset for practical experimentation.
+Implement a compact BERT-style language model in PyTorch to understand the Transformer encoder, tokenization, and BERT's two pretraining objectives without using a pretrained BERT checkpoint.
 
 ## Implementation
 
-The model was developed using PyTorch and trained on a subset of WikiText-103.
+- Custom WordPiece tokenizer
+- Token, positional, and segment embeddings
+- Four-layer Transformer encoder
+- Multi-head self-attention and feed-forward blocks
+- Dynamic Masked Language Modeling (MLM)
+- Next Sentence Prediction (NSP)
+- Joint MLM + NSP pretraining
+- NSP evaluation, SST-2 fine-tuning, and NSP-off ablation
 
-Key implementation components include:
+## Configuration
 
-- Custom WordPiece tokenizer.
-- Token, positional, and segment embeddings.
-- Multi-head self-attention.
-- Transformer encoder blocks.
-- Dynamic Masked Language Modeling.
-- Next Sentence Prediction.
-- Joint MLM and NSP training.
-- Validation and qualitative model evaluation.
+| Parameter | Value |
+|---|---:|
+| Hidden size | 256 |
+| Transformer layers | 4 |
+| Attention heads | 4 |
+| Intermediate size | 1,024 |
+| Vocabulary size | 8,000 |
+| Maximum sequence length | 128 |
+| Pretraining epochs | 10 |
+| Pretraining batch size | 16 |
 
-The model configuration consists of four Transformer layers, four attention heads, a hidden size of 256, an intermediate size of 1,024, and a maximum sequence length of 128 tokens.
+Pretraining data: A subset of WikiText-103.
+
+Downstream task: SST-2 sentiment classification.
 
 ## Results
 
-The model was trained for six epochs.
+### Pretraining
 
 | Metric | Result |
 |---|---:|
-| Validation loss | 4.9673 |
-| MLM loss | 4.4275 |
-| NSP loss | 0.5398 |
-| NSP accuracy | 73.52% |
+| Validation loss | 5.3378 |
+| MLM validation loss | 4.9307 |
+| NSP validation loss | 0.4072 |
+| NSP validation accuracy | 81.39% |
 
-Training and validation losses decreased consistently during training. The model also demonstrated the ability to produce context-related masked token predictions, although its predictions were often concentrated on common tokens and subword units.
+The NSP validation set contains 5,719 negative and 5,707 positive examples. The model's accuracy exceeds the 50.00% random-chance reference and 50.05% majority-class baseline.
 
-## Comparison with the Original Paper
+### SST-2 Fine-Tuning
 
-Unlike the original BERT experiments, this project uses:
+| Model | Validation Accuracy |
+|---|---:|
+| Pretrained Mini-BERT | 70.64% |
+| No-pretraining baseline | 68.46% |
+| Difference | **+2.18 percentage points** |
 
-- A smaller Transformer architecture.
-- A reduced vocabulary.
-- A limited WikiText-103 dataset subset.
-- A shorter training duration.
-- No downstream task fine-tuning.
+Both configurations were fine-tuned for three epochs in the reported experiment.
 
-Consequently, the project should be viewed as an implementation and learning exercise rather than a direct reproduction of the original BERT results.
+### NSP-Off Ablation
 
-## Key Learnings
+| Setup | Final Validation MLM Loss |
+|---|---:|
+| NSP included | 4.9307 |
+| NSP removed | 4.5148 |
+| Difference (NSP-off minus NSP-on) | -0.4159 |
 
-The project provided practical experience with:
+The NSP-off run had lower validation MLM loss in this experiment. This is an observed result, not a universal conclusion about the NSP objective.
 
-- Implementing Transformer components.
-- Understanding self-attention and contextual representations.
-- Designing language model pretraining objectives.
-- Developing tokenization and data preprocessing pipelines.
-- Training and validating neural language models.
-- Interpreting model performance and limitations.
-- Distinguishing between a research paper's original experimental setup and a resource-constrained implementation.
+## Key Takeaways
 
-## Future Work
+1. Implementing BERT-style pretraining requires coordinating tokenization, input construction, masking, attention, and multiple training objectives.
+2. The model learned to distinguish the constructed NSP sentence pairs above simple baselines.
+3. The pretrained model achieved a modest improvement over the no-pretraining baseline on the reported SST-2 validation comparison.
+4. The ablation illustrates why training objectives should be investigated empirically rather than assumed to help every metric.
 
-Future improvements include increasing the model and dataset scale, improving the training schedule, conducting controlled evaluation of MLM predictions, ensuring stronger document-level dataset separation, and fine-tuning the model on downstream NLP tasks.
+## Limitations
 
-## Project Significance
+This is a resource-constrained educational implementation: the model and dataset are much smaller than the original BERT setup, the downstream experiment is limited to three epochs, and the results are not directly comparable to published BERT benchmarks.
 
-This project demonstrates an effort to understand the underlying mechanisms of modern language models through implementation rather than solely relying on high-level libraries or pretrained checkpoints. It provides a foundation for further exploration of Transformer architectures, representation learning, and NLP research.
+## Reference
+
+Devlin et al., *BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding*.
+
+https://arxiv.org/abs/1810.04805
